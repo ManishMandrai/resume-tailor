@@ -17,6 +17,7 @@ import PDFPreview from "@/src/components/ui/PDFPreview";
 import ATSScoreMeter from "@/src/components/ui/ATSScoreMeter";
 import CoverLetter from "@/src/components/ui/CoverLetter";
 import InterviewPrep from "@/src/components/ui/InterviewPrep";
+import ShareCard from "@/src/components/ui/ShareCard";
 
 export default function Home() {
   const [showApp, setShowApp] = useState(false);
@@ -303,6 +304,17 @@ export default function Home() {
               {/* ── ATS Score Before/After ── */}
               {atsScoreBefore && atsScoreAfter && (
                 <ATSScoreMeter before={atsScoreBefore} after={atsScoreAfter} />
+              )}
+
+              {/* ── Share Card ── */}
+              {atsScoreBefore && atsScoreAfter && (
+                <ShareCard
+                  scoreBefore={atsScoreBefore}
+                  scoreAfter={atsScoreAfter}
+                  jobDescription={jobDescription}
+                  candidateName={tailoredData.name}
+                  appUrl="your-app-url.com"
+                />
               )}
 
               {/* ── PDF Preview + Download ── */}
