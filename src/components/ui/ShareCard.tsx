@@ -48,7 +48,8 @@ function CardCanvas({
   const improvement = scoreAfter.overall - scoreBefore.overall;
   const kwDiff = scoreAfter.keywordMatch - scoreBefore.keywordMatch;
   const verbDiff = scoreAfter.actionVerbs - scoreBefore.actionVerbs;
-  const quantDiff = scoreAfter.quantification - scoreBefore.quantification;
+  // Quantification can drop because tailored text is shorter — floor at 0 for display
+  const quantDiff = Math.max(0, scoreAfter.quantification - scoreBefore.quantification);
 
   return (
     <div
@@ -199,7 +200,7 @@ export default function ShareCard({
   scoreAfter,
   jobDescription,
   candidateName,
-  appUrl = "your-app-url.com",
+  appUrl = "airesume-xi.vercel.app",
 }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);

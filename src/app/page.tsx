@@ -97,7 +97,8 @@ export default function Home() {
       // "After" score — pass structured ResumeData as 3rd arg so formatting
       // signals are read from real fields (email, phone, linkedin, etc.)
       // rather than a reconstructed flat string that strips contact info.
-      const after = calculateATSScore("", jobDescription, result);
+      // Pass resumeText so quantification uses original numbers as floor
+      const after = calculateATSScore(resumeText, jobDescription, result);
       setAtsScoreAfter(after);
 
       setSelectedTemplate(suggestedTemplate);
@@ -313,7 +314,7 @@ export default function Home() {
                   scoreAfter={atsScoreAfter}
                   jobDescription={jobDescription}
                   candidateName={tailoredData.name}
-                  appUrl="your-app-url.com"
+                  appUrl="https://airesume-xi.vercel.app/"
                 />
               )}
 

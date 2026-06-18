@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import Footer from "../components/ui/Footer";
 
 export const metadata: Metadata = {
   title: "AI Resume Tailor — Tailor Your Resume to Any Job",
@@ -26,6 +27,7 @@ export default function RootLayout({
       </head>
       <body className="bg-background text-textPrimary font-sans antialiased">
         {children}
+        <Footer/>
       </body>
     </html>
   );

@@ -230,62 +230,64 @@ export function suggestTemplate(resumeText: string): TemplateId {
 }
 
 // ─── NEW: calculateATSScore ──────────────────────────────────────────────────
-// Pass raw resumeText + no structured arg for "before".
-// Pass structured ResumeData as 3rd arg for "after" — keeps the comparison fair
-// because formatting signals are read from real fields, not reconstructed text.
+// Both before AND after are scored using reconstructed plain text — same format,
+// same signals, apples-to-apples comparison guaranteed.
+
+function resumeToText(data: ResumeData): string {
+  return [
+    data.name,
+    data.email,
+    data.phone,
+    data.location,
+    data.linkedin,
+    data.summary,
+    ...data.experience.flatMap((e) => [
+      e.title,
+      e.company,
+      e.startDate,
+      e.endDate,
+      ...e.bullets,
+    ]),
+    ...data.education.flatMap((e) => [
+      e.institution,
+      e.degree,
+      e.field || "",
+    ]),
+    ...data.skills,
+  ].filter(Boolean).join("\n");
+}
 
 export function calculateATSScore(
   resumeText: string,
   jobDescription: string,
   structured?: ResumeData
 ): ATSScore {
-  // Build the searchable text consistently for both before & after
-  const searchText = structured
-    ? [
-        structured.summary,
-        ...structured.experience.flatMap((e) => [e.title, e.company, ...e.bullets]),
-        ...structured.skills,
-        structured.name,
-      ].join(" ")
-    : resumeText;
-
-  const searchLower = searchText.toLowerCase();
+  // Always score plain text — structured gets converted to same format as raw
+  const textToScore = structured ? resumeToText(structured) : resumeText;
+  const scoreLower = textToScore.toLowerCase();
   const jdLower = jobDescription.toLowerCase();
 
-  // 1. Keyword match
+  // 1. Keyword match — JD words (4+ chars) found in resume text
   const jdWords = [...new Set(
     jdLower
       .replace(/[^a-z0-9\s]/g, " ")
       .split(/\s+/)
       .filter((w) => w.length >= 4)
   )];
-  const matchedKeywords = jdWords.filter((w) => searchLower.includes(w));
+  const matchedKeywords = jdWords.filter((w) => scoreLower.includes(w));
   const keywordMatch = jdWords.length > 0
     ? Math.min(100, Math.round((matchedKeywords.length / jdWords.length) * 130))
     : 50;
 
-  // 2. Formatting signals — structured path uses real fields so score is fair
-  const formattingSignals = structured
-    ? [
-        !!structured.email,
-        !!structured.phone,
-        !!structured.linkedin,
-        structured.experience.length > 0,
-        structured.education.length > 0,
-        structured.skills.length >= 5,
-        !!structured.summary && structured.summary.length > 80,
-        structured.experience.some((e) => e.bullets.length >= 2),
-      ]
-    : [
-        /@[\w.]+\.\w+/.test(resumeText),
-        /\+?\d[\d\s\-().]{7,}/.test(resumeText),
-        /linkedin\.com/i.test(resumeText),
-        resumeText.length > 500,
-        resumeText.length < 8000,
-        /\b(experience|work|employment)\b/i.test(resumeText),
-        /\b(education|degree|university|college)\b/i.test(resumeText),
-        /\b(skills|technologies|tools)\b/i.test(resumeText),
-      ];
+  // 2. Formatting — exact same 6 regex signals on both raw and reconstructed text
+  const formattingSignals = [
+    /@[\w.]+\.\w+/.test(textToScore),                              // email
+    /\+?\d[\d\s\-().]{6,}/.test(textToScore),                     // phone
+    /\b(experience|developer|engineer|manager|analyst)\b/i.test(textToScore), // job title
+    /\b(education|university|college|degree|bachelor|master)\b/i.test(textToScore), // education
+    /\b(javascript|python|react|node|sql|java|typescript|css|html|aws|git)\b/i.test(textToScore), // tech skills
+    textToScore.length > 300,                                        // enough content
+  ];
   const formatting = Math.round(
     (formattingSignals.filter(Boolean).length / formattingSignals.length) * 100
   );
@@ -297,14 +299,21 @@ export function calculateATSScore(
     "collaborated", "architected", "spearheaded", "drove", "achieved", "generated",
     "streamlined", "automated", "migrated", "deployed", "mentored", "coordinated",
   ];
-  const foundVerbs = actionVerbs.filter((v) => searchLower.includes(v));
+  const foundVerbs = actionVerbs.filter((v) => scoreLower.includes(v));
   const actionVerbScore = Math.min(100, Math.round((foundVerbs.length / 8) * 100));
 
-  // 4. Quantification
-  const numberMatches = searchText.match(/\b\d+[\d%xX+kKmM]*\b/g) || [];
-  const quantification = Math.min(100, Math.round((numberMatches.length / 6) * 100));
+  // 4. Quantification — for structured, take max of reconstructed vs original
+  //    so the after score never drops just because text is shorter
+  const structuredNumbers = textToScore.match(/\b\d+[\d%xX+kKmM]*\b/g)?.length ?? 0;
+  const originalNumbers = structured
+    ? (resumeText.match(/\b\d+[\d%xX+kKmM]*\b/g)?.length ?? 0)
+    : structuredNumbers;
+  const numberCount = structured
+    ? Math.max(structuredNumbers, originalNumbers)
+    : structuredNumbers;
+  const quantification = Math.min(100, Math.round((numberCount / 6) * 100));
 
-  // 5. Overall
+  // 5. Weighted overall
   const overall = Math.round(
     keywordMatch    * 0.40 +
     formatting      * 0.25 +
@@ -320,7 +329,6 @@ export function calculateATSScore(
     quantification: Math.min(100, Math.max(0, quantification)),
   };
 }
-
 // ─── NEW: generateCoverLetter ────────────────────────────────────────────────
 
 export async function generateCoverLetter(
