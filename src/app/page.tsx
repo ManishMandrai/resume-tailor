@@ -16,6 +16,7 @@ import TemplateCard from "@/src/components/ui/TemplateCard";
 import ATSScoreMeter from "@/src/components/ui/ATSScoreMeter";
 import CoverLetter from "@/src/components/ui/CoverLetter";
 import ShareCard from "@/src/components/ui/ShareCard";
+import dynamic from "next/dynamic";
 
 // Dynamic imports for heavy components
 const PDFPreview = dynamic(() => import("@/src/components/ui/PDFPreview"), { ssr: false });
