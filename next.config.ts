@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import bundleAnalyzer from "@next/bundle-analyzer";
+
+const withBundleAnalyzer = bundleAnalyzer({
+  enabled: true,
+});
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -7,4 +12,4 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@react-pdf/renderer"],
 };
 
-export default nextConfig;
+export default withBundleAnalyzer(nextConfig);

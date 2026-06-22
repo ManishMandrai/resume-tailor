@@ -15,17 +15,10 @@ export async function extractTextFromFile(file: File): Promise<string> {
 async function extractFromPDF(file: File): Promise<string> {
   const arrayBuffer = await file.arrayBuffer();
 
-  // Dynamically import pdfjs-dist to avoid SSR issues
   const pdfjsLib = await import("pdfjs-dist");
 
-  // Resolve the worker file as a URL via the bundler (webpack/Next.js) rather
-  // than hardcoding a CDN path — this stays correct regardless of the
-  // installed pdfjs-dist version and avoids "fake worker" / version-mismatch
-  // errors that happen when the worker script doesn't match the API version.
-  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-    "pdfjs-dist/build/pdf.worker.min.mjs",
-    import.meta.url
-  ).toString();
+  // Use CDN worker — avoids bundling the 187KB worker file
+  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const textParts: string[] = [];

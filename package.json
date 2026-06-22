@@ -22,6 +22,7 @@
         "react-dropzone": "^14.3.5"
     },
     "devDependencies": {
+        "@next/bundle-analyzer": "^16.2.9",
         "@types/node": "^20",
         "@types/react": "^19",
         "@types/react-dom": "^19",
