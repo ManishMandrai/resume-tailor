@@ -13,11 +13,13 @@ import JobDescriptionInput from "@/src/components/ui/JobDescriptionInput";
 import LoadingSpinner from "@/src/components/ui/LoadingSpinner";
 import ErrorBanner from "@/src/components/ui/ErrorBanner";
 import TemplateCard from "@/src/components/ui/TemplateCard";
-import PDFPreview from "@/src/components/ui/PDFPreview";
 import ATSScoreMeter from "@/src/components/ui/ATSScoreMeter";
 import CoverLetter from "@/src/components/ui/CoverLetter";
-import InterviewPrep from "@/src/components/ui/InterviewPrep";
 import ShareCard from "@/src/components/ui/ShareCard";
+
+// Dynamic imports for heavy components
+const PDFPreview = dynamic(() => import("@/src/components/ui/PDFPreview"), { ssr: false });
+const InterviewPrep = dynamic(() => import("@/src/components/ui/InterviewPrep"), { ssr: false });
 
 export default function Home() {
   const [showApp, setShowApp] = useState(false);
