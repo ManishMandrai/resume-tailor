@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 interface Props {
   onGetStarted: () => void;
 }
@@ -7,7 +9,7 @@ interface Props {
 const BADGES = [
   {
     icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
         <path d="M12 8v4l3 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
@@ -19,7 +21,7 @@ const BADGES = [
   },
   {
     icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
@@ -31,7 +33,7 @@ const BADGES = [
   },
   {
     icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
     ),
@@ -42,7 +44,7 @@ const BADGES = [
   },
   {
     icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2" />
         <path d="M3 9h18M9 21V9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
@@ -54,13 +56,37 @@ const BADGES = [
   },
 ];
 
+function useCountUp(target: number, duration = 1200, delay = 400) {
+  const [count, setCount] = useState(target - 55);
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      const start = target - 55;
+      const steps = 40;
+      const stepVal = (target - start) / steps;
+      let current = start;
+      let step = 0;
+      const interval = setInterval(() => {
+        step++;
+        current = Math.min(Math.round(start + stepVal * step), target);
+        setCount(current);
+        if (step >= steps) clearInterval(interval);
+      }, duration / steps);
+      return () => clearInterval(interval);
+    }, delay);
+    return () => clearTimeout(timeout);
+  }, [target, duration, delay]);
+  return count;
+}
+
 export default function Hero({ onGetStarted }: Props) {
+  const afterScore = useCountUp(89);
+
   return (
     <section
       className="relative overflow-hidden min-h-screen flex flex-col items-center justify-center px-4 py-20"
       style={{ background: "#0c0c10" }}
     >
-      {/* ── Ambient glows ── */}
+      {/* Ambient glows */}
       <div
         className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-[700px] h-[500px] rounded-full opacity-30"
         style={{ background: "radial-gradient(ellipse at center, #5b4fe840 0%, transparent 70%)" }}
@@ -74,7 +100,7 @@ export default function Hero({ onGetStarted }: Props) {
         style={{ background: "radial-gradient(circle, #a78bfa20 0%, transparent 70%)" }}
       />
 
-      {/* ── Subtle grid ── */}
+      {/* Subtle grid */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.025]"
         style={{
@@ -86,7 +112,16 @@ export default function Hero({ onGetStarted }: Props) {
 
       <div className="relative w-full max-w-4xl mx-auto flex flex-col items-center text-center gap-8">
 
-        {/* ── Headline ── */}
+        {/* Social proof pill */}
+        <div
+          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium text-violet-300 border border-violet-500/20"
+          style={{ background: "rgba(124,58,237,0.08)" }}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+          Free · No login · Used by developers worldwide
+        </div>
+
+        {/* Headline */}
         <div className="flex flex-col items-center gap-5">
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-[1.05] tracking-tight text-white">
             Stop sending the{" "}
@@ -101,7 +136,6 @@ export default function Hero({ onGetStarted }: Props) {
               >
                 same resume
               </span>
-              {/* underline squiggle */}
               <svg
                 className="absolute -bottom-1 left-0 w-full"
                 height="6"
@@ -123,12 +157,13 @@ export default function Hero({ onGetStarted }: Props) {
           </h1>
 
           <p className="text-base sm:text-lg text-white/40 max-w-xl leading-relaxed">
-            AI rewrites your resume for each job description in 60 seconds —
-            right keywords, better score, polished PDF ready to send.
+            Most resumes get rejected before a human even reads them.
+            AI rewrites yours to match each job — right keywords, higher ATS score,
+            polished PDF in 60 seconds.
           </p>
         </div>
 
-        {/* ── ATS Score preview card ── */}
+        {/* ATS Score card with animated count-up */}
         <div
           className="w-full max-w-sm rounded-2xl p-5 flex items-center gap-5"
           style={{
@@ -157,23 +192,23 @@ export default function Hero({ onGetStarted }: Props) {
             </span>
           </div>
 
-          {/* After */}
+          {/* After — animated */}
           <div className="flex-1 text-center">
             <div className="text-[11px] uppercase tracking-widest text-violet-400/60 mb-1">After AI</div>
             <div
-              className="text-5xl font-black leading-none"
+              className="text-5xl font-black leading-none tabular-nums"
               style={{
                 background: "linear-gradient(135deg, #a78bfa, #818cf8)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
               }}
             >
-              89
+              {afterScore}
             </div>
           </div>
         </div>
 
-        {/* ── CTA ── */}
+        {/* CTA */}
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
           <button
             onClick={onGetStarted}
@@ -195,8 +230,8 @@ export default function Hero({ onGetStarted }: Props) {
                 <path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
             </span>
-            {/* shine sweep */}
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            <div
+              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
               style={{ background: "linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.08) 50%, transparent 60%)" }}
             />
           </button>
@@ -207,12 +242,12 @@ export default function Hero({ onGetStarted }: Props) {
           </div>
         </div>
 
-        {/* ── 4 Feature badges ── */}
+        {/* Feature badges */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-2xl">
           {BADGES.map((b) => (
             <div
               key={b.label}
-              className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border ${b.bg} ${b.border} ${b.color}`}
+              className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border ${b.bg} ${b.border} ${b.color} hover:opacity-80 transition-opacity`}
             >
               <span className="flex-shrink-0">{b.icon}</span>
               <span className="text-xs font-semibold whitespace-nowrap">{b.label}</span>
@@ -220,21 +255,21 @@ export default function Hero({ onGetStarted }: Props) {
           ))}
         </div>
 
-        {/* ── Step strip ── */}
-        <div className="flex items-center gap-0 text-[11px] text-white/20 flex-wrap justify-center gap-y-2">
+        {/* Step strip */}
+        <div className="flex items-center text-[11px] text-white/30 flex-wrap justify-center gap-y-2">
           {["Upload resume", "Paste job description", "AI rewrites", "Download PDF"].map((step, i, arr) => (
             <span key={step} className="flex items-center gap-2">
               <span className="flex items-center gap-1.5">
                 <span
                   className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0"
-                  style={{ background: "rgba(124,111,239,0.15)", color: "#9488f0" }}
+                  style={{ background: "rgba(124,111,239,0.2)", color: "#9488f0" }}
                 >
                   {i + 1}
                 </span>
                 {step}
               </span>
               {i < arr.length - 1 && (
-                <span className="text-white/10 mx-1">›</span>
+                <span className="text-white/15 mx-1">›</span>
               )}
             </span>
           ))}
