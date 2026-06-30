@@ -363,8 +363,8 @@ export default function Home() {
           {step === "processing" && (
             <div className="animate-fade-in">
               <LoadingSpinner
-                message="Gemini is tailoring your resume..."
-                subMessage="Rewriting your summary, matching keywords, and optimizing for ATS"
+                // message="Gemini is tailoring your resume..."
+                // subMessage="Rewriting your summary, matching keywords, and optimizing for ATS"
               />
             </div>
           )}
