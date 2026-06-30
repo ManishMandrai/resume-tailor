@@ -3,10 +3,10 @@
 import { AppStep } from "@/src/types/resume";
 
 const STEPS: { ids: AppStep[]; label: string }[] = [
-  { ids: ["upload", "describe", "clarifying"],        label: "Resume & Job" },
-  { ids: ["processing", "template"],                   label: "Template" },
-  { ids: ["preview"],                                  label: "Download" },
-  { ids: ["interview"],                                label: "Interview Prep" },
+  { ids: ["upload", "describe", "clarifying"], label: "Resume & Job" },
+  { ids: ["template"],                          label: "Template" },
+  { ids: ["preview", "processing"],             label: "Download" },
+  { ids: ["interview"],                         label: "Interview Prep" },
 ];
 
 interface Props {

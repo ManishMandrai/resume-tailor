@@ -1,6 +1,9 @@
 // ─── NEW: generateClarifyingQuestions ────────────────────────────────────────
 // Add this to the bottom of gemini.ts
 
+import { callGemini } from "@/src/lib/gemini";
+
+
 export interface ClarifyingQuestion {
   id: string;
   question: string;

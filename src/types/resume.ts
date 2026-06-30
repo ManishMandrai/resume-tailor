@@ -42,6 +42,7 @@ export interface TemplateOption {
 export type AppStep =
   | "upload"
   | "describe"
+  | "clarifying"
   | "processing"
   | "template"
   | "preview"

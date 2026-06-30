@@ -362,10 +362,10 @@ export default function Home() {
           {/* ── STEP: Processing ── */}
           {step === "processing" && (
             <div className="animate-fade-in">
-              <LoadingSpinner
-                // message="Gemini is tailoring your resume..."
-                // subMessage="Rewriting your summary, matching keywords, and optimizing for ATS"
-              />
+              {/* <LoadingSpinner
+                message="Gemini is tailoring your resume..."
+                subMessage="Rewriting your summary, matching keywords, and optimizing for ATS"
+              /> */}
             </div>
           )}
 

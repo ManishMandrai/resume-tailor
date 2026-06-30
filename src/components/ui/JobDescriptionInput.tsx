@@ -74,26 +74,26 @@ export default function JobDescriptionInput({ value, onChange, mode, onModeChang
   return (
     <div className="w-full space-y-4">
       {/* Mode toggle */}
-      <div className="flex rounded-xl bg-surface border border-border p-1 gap-1">
+      <div className="flex rounded-lg bg-surface border border-border p-0.5 gap-0.5">
         <button
           onClick={() => { onModeChange("paste"); onChange(""); }}
-          className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${
+          className={`flex-1 py-2 px-3 rounded-md text-xs font-medium transition-all ${
             mode === "paste"
               ? "bg-accent text-white shadow-sm"
               : "text-textMuted hover:text-textPrimary"
           }`}
         >
-          Paste JD
+          Paste Job Description
         </button>
         <button
           onClick={() => { onModeChange("describe"); onChange(""); setQuery(""); }}
-          className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-all ${
+          className={`flex-1 py-2 px-3 rounded-md text-xs font-medium transition-all ${
             mode === "describe"
               ? "bg-accent text-white shadow-sm"
               : "text-textMuted hover:text-textPrimary"
           }`}
         >
-          Describe Role
+          Describe the Role
         </button>
       </div>
 
@@ -103,8 +103,8 @@ export default function JobDescriptionInput({ value, onChange, mode, onModeChang
           <textarea
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Paste the full job description here "
-            rows={6}
+            placeholder="Paste the full job description here — including required skills, responsibilities, and qualifications..."
+            rows={4}
             className="w-full resize-none rounded-2xl bg-surface border border-border focus:border-accent focus:ring-1 focus:ring-accent/30 outline-none px-5 py-4 text-textPrimary placeholder:text-textMuted text-sm leading-relaxed transition-colors"
           />
           <div className="flex items-center justify-between mt-2 px-1">
