@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
+import { FaFileUpload } from "react-icons/fa";
 
 interface Props {
   onFileAccepted: (file: File) => void;
@@ -44,7 +45,7 @@ export default function FileUploadZone({ onFileAccepted, isProcessing }: Props) 
     <div className="w-full">
       <div
         {...getRootProps()}
-        className={`relative group cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-300 px-8 py-14 flex flex-col items-center justify-center text-center
+        className={`relative group cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-300 px-8 py-4 flex flex-col items-center justify-center text-center
           ${
             isDragActive
               ? "border-accent bg-accent/10 scale-[1.01]"
@@ -55,11 +56,13 @@ export default function FileUploadZone({ onFileAccepted, isProcessing }: Props) 
         <input {...getInputProps()} disabled={isProcessing} />
 
         <div
-          className={`w-16 h-16 rounded-full flex items-center justify-center mb-5 transition-all duration-300 ${
+          className={`w-12 h-12 rounded-full flex items-center justify-center mb-5 transition-all duration-300 ${
             isDragActive ? "bg-accent text-white scale-110" : "bg-accent/10 text-accent"
           }`}
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+
+            <FaFileUpload  />
+          {/* <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
             <path
               d="M12 16V4M12 4L7 9M12 4l5 5"
               stroke="currentColor"
@@ -74,7 +77,7 @@ export default function FileUploadZone({ onFileAccepted, isProcessing }: Props) 
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-          </svg>
+          </svg> */}
         </div>
 
         {fileName ? (
