@@ -229,7 +229,7 @@ export default function Home() {
                   <h3 className="text-xs font-semibold text-textPrimary uppercase tracking-wide">Upload your resume</h3>
                 </div>
 
-                <FileUploadZone onFileAccepted={handleFileAccepted} isProcessing={extracting} compact />
+                <FileUploadZone onFileAccepted={handleFileAccepted} isProcessing={extracting} />
 
                 {extracting && (
                   <div className="flex items-center gap-2 text-textSecondary text-xs">
