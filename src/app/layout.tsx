@@ -4,6 +4,7 @@ import Footer from "../components/ui/Footer";
 import { Analytics } from "@vercel/analytics/react";
 import { Inter } from "next/font/google";
 
+
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
