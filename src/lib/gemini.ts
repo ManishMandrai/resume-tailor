@@ -1,46 +1,27 @@
 "use client";
 
 import { ResumeData, TemplateId, ATSScore, CoverLetterData, InterviewQuestion } from "@/src/types/resume";
+import { retrieveRelevantExamples } from "@/src/lib/retrieval";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-
-function getApiKey(): string {
-    const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
-    if (!apiKey || apiKey === "your_gemini_api_key_here") {
-        throw new Error(
-            "Gemini API key not configured. Please add NEXT_PUBLIC_GEMINI_API_KEY to your .env.local file."
-        );
-    }
-    return apiKey;
-}
-
-const ENDPOINT = (key: string) =>
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
+// Gemini is called through /api/gemini so the API key stays server-side
+// and is never shipped in the client bundle.
 
 export async function callGemini(prompt: string): Promise<string> {
-    const apiKey = getApiKey();
-    const response = await fetch(ENDPOINT(apiKey), {
+    const response = await fetch("/api/gemini", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-                temperature: 0.4,
-                topK: 32,
-                topP: 0.95,
-                maxOutputTokens: 8192,
-            },
-        }),
+        body: JSON.stringify({ prompt }),
     });
 
     if (!response.ok) {
         const err = await response.json().catch(() => ({}));
-        const message = (err as { error?: { message?: string } }).error?.message || `HTTP ${response.status}`;
-        throw new Error(`Gemini API error: ${message}`);
+        const message = (err as { message?: string }).message || `HTTP ${response.status}`;
+        throw new Error(message);
     }
 
     const data = await response.json();
-    const rawText: string = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const rawText: string = data?.text || "";
     if (!rawText) throw new Error("Gemini returned an empty response. Please try again.");
     return rawText;
 }
@@ -119,6 +100,11 @@ export async function tailorResume(
     resumeText: string,
     jobDescription: string
 ): Promise<ResumeData> {
+    const examples = await retrieveRelevantExamples(jobDescription);
+    const examplesBlock = examples.length
+        ? `\nHere are some strong, real bullet examples relevant to this type of role — use these as a reference for tone, phrasing, and quantification style (do not copy them verbatim, adapt the *style* to the candidate's real experience):\n${examples.map((e) => `- ${e.content}`).join("\n")}\n`
+        : "";
+
     const prompt = `You are an expert resume writer and ATS optimization specialist.
 
 Here is the candidate's current resume content:
@@ -130,7 +116,7 @@ Here is the job description they are applying for:
 ---
 ${jobDescription}
 ---
-
+${examplesBlock}
 Rewrite the resume content to be perfectly tailored for this job. Optimize keywords, rewrite the summary, highlight relevant experience, and match the language of the JD. Make the content ATS-friendly by naturally incorporating keywords from the job description.
 
 Return ONLY a valid JSON object with NO markdown formatting, NO code blocks, and NO extra text. The JSON must have exactly these fields:

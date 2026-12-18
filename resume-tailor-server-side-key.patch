@@ -1,0 +1,136 @@
+diff --git a/.env.local.example b/.env.local.example
+index 1bd0659..cda1e2f 100644
+--- a/.env.local.example
++++ b/.env.local.example
+@@ -1 +1 @@
+-NEXT_PUBLIC_GEMINI_API_KEY=your_gemini_api_key_here
++GEMINI_API_KEY=your_gemini_api_key_here
+diff --git a/src/app/api/gemini/route.ts b/src/app/api/gemini/route.ts
+new file mode 100644
+index 0000000..3e8970e
+--- /dev/null
++++ b/src/app/api/gemini/route.ts
+@@ -0,0 +1,67 @@
++import { NextResponse } from "next/server";
++
++function getApiKey(): string {
++  const apiKey = process.env.GEMINI_API_KEY;
++  if (!apiKey) {
++    throw new Error(
++      "Gemini API key not configured. Please add GEMINI_API_KEY to your .env.local file (no NEXT_PUBLIC_ prefix)."
++    );
++  }
++  return apiKey;
++}
++
++const ENDPOINT = (key: string) =>
++  `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
++
++export async function POST(req: Request) {
++  try {
++    const { prompt } = await req.json();
++
++    if (!prompt || typeof prompt !== "string") {
++      return NextResponse.json({ message: "Missing prompt" }, { status: 400 });
++    }
++
++    const apiKey = getApiKey();
++
++    const response = await fetch(ENDPOINT(apiKey), {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({
++        contents: [{ parts: [{ text: prompt }] }],
++        generationConfig: {
++          temperature: 0.4,
++          topK: 32,
++          topP: 0.95,
++          maxOutputTokens: 8192,
++        },
++      }),
++    });
++
++    if (!response.ok) {
++      const err = await response.json().catch(() => ({}));
++      const message =
++        (err as { error?: { message?: string } }).error?.message ||
++        `HTTP ${response.status}`;
++      return NextResponse.json(
++        { message: `Gemini API error: ${message}` },
++        { status: response.status }
++      );
++    }
++
++    const data = await response.json();
++    const rawText: string = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
++
++    if (!rawText) {
++      return NextResponse.json(
++        { message: "Gemini returned an empty response. Please try again." },
++        { status: 502 }
++      );
++    }
++
++    return NextResponse.json({ text: rawText }, { status: 200 });
++  } catch (err) {
++    const message = err instanceof Error ? err.message : "Server error";
++    console.error("POST /api/gemini error:", err);
++    return NextResponse.json({ message }, { status: 500 });
++  }
++}
+diff --git a/src/lib/gemini.ts b/src/lib/gemini.ts
+index 5fdff9f..6031a1c 100644
+--- a/src/lib/gemini.ts
++++ b/src/lib/gemini.ts
+@@ -3,44 +3,24 @@
+ import { ResumeData, TemplateId, ATSScore, CoverLetterData, InterviewQuestion } from "@/src/types/resume";
+ 
+ // ─── Helpers ────────────────────────────────────────────────────────────────
+-
+-function getApiKey(): string {
+-    const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+-    if (!apiKey || apiKey === "your_gemini_api_key_here") {
+-        throw new Error(
+-            "Gemini API key not configured. Please add NEXT_PUBLIC_GEMINI_API_KEY to your .env.local file."
+-        );
+-    }
+-    return apiKey;
+-}
+-
+-const ENDPOINT = (key: string) =>
+-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
++// Gemini is called through /api/gemini so the API key stays server-side
++// and is never shipped in the client bundle.
+ 
+ export async function callGemini(prompt: string): Promise<string> {
+-    const apiKey = getApiKey();
+-    const response = await fetch(ENDPOINT(apiKey), {
++    const response = await fetch("/api/gemini", {
+         method: "POST",
+         headers: { "Content-Type": "application/json" },
+-        body: JSON.stringify({
+-            contents: [{ parts: [{ text: prompt }] }],
+-            generationConfig: {
+-                temperature: 0.4,
+-                topK: 32,
+-                topP: 0.95,
+-                maxOutputTokens: 8192,
+-            },
+-        }),
++        body: JSON.stringify({ prompt }),
+     });
+ 
+     if (!response.ok) {
+         const err = await response.json().catch(() => ({}));
+-        const message = (err as { error?: { message?: string } }).error?.message || `HTTP ${response.status}`;
+-        throw new Error(`Gemini API error: ${message}`);
++        const message = (err as { message?: string }).message || `HTTP ${response.status}`;
++        throw new Error(message);
+     }
+ 
+     const data = await response.json();
+-    const rawText: string = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
++    const rawText: string = data?.text || "";
+     if (!rawText) throw new Error("Gemini returned an empty response. Please try again.");
+     return rawText;
+ }

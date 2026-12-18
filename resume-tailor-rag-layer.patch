@@ -1,0 +1,290 @@
+diff --git a/package.json b/package.json
+index 538693a..826e4e7 100644
+--- a/package.json
++++ b/package.json
+@@ -6,10 +6,12 @@
+         "dev": "next dev",
+         "build": "next build",
+         "start": "next start",
+-        "lint": "next lint"
++        "lint": "next lint",
++    "seed:examples": "tsx scripts/seed-examples.ts"
+     },
+     "dependencies": {
+         "@react-pdf/renderer": "^4.1.6",
++        "@supabase/supabase-js": "^2.112.2",
+         "@vercel/analytics": "^2.0.1",
+         "framer-motion": "^11.15.0",
+         "html2canvas": "^1.4.1",
+@@ -28,8 +30,10 @@
+         "@types/react": "^19",
+         "@types/react-dom": "^19",
+         "autoprefixer": "^10.0.1",
++        "dotenv": "^17.4.2",
+         "postcss": "^8",
+         "tailwindcss": "^3.4.1",
++        "tsx": "^4.23.11",
+         "typescript": "^5"
+     }
+ }
+diff --git a/scripts/seed-examples.ts b/scripts/seed-examples.ts
+new file mode 100644
+index 0000000..7abcc76
+--- /dev/null
++++ b/scripts/seed-examples.ts
+@@ -0,0 +1,87 @@
++// Run with: npx tsx scripts/seed-examples.ts
++// One-off admin script — reads GEMINI_API_KEY and Supabase creds directly
++// from .env.local. Not part of the app's runtime, safe to run locally.
++
++import { createClient } from "@supabase/supabase-js";
++import * as dotenv from "dotenv";
++
++dotenv.config({ path: ".env.local" });
++
++const GEMINI_API_KEY = process.env.GEMINI_API_KEY!;
++const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
++const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
++
++const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
++
++// Fill this in with your own real, honest resume bullets — the ones you
++// already locked in for your 4 tailored resumes. Tag each with a category
++// so retrieval can (later, optionally) filter by role type.
++const examples: { content: string; category: string }[] = [
++  {
++    content:
++      "Built a freelance consultancy website with React and Tailwind CSS that increased form submissions by 30%",
++    category: "frontend",
++  },
++  {
++    content:
++      "Integrated Firebase authentication and form validation, cutting invalid submissions by 36%",
++    category: "frontend",
++  },
++  {
++    content:
++      "Designed a reusable component system that sped up page builds and kept the codebase clean for client handoff",
++    category: "frontend",
++  },
++  {
++    content:
++      "Built an internal automation tool at BoomX Media to reduce repetitive manual work across the operations team",
++    category: "ai-integration",
++  },
++  {
++    content:
++      "Automated job applications end-to-end with Puppeteer, applying to 100+ listings in 10-15 minutes with dedupe and human-like throttling",
++    category: "ai-integration",
++  },
++  // Add more of your real bullets here before running.
++];
++
++async function embed(text: string): Promise<number[]> {
++  const res = await fetch(
++    `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${GEMINI_API_KEY}`,
++    {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({
++        model: "models/text-embedding-004",
++        content: { parts: [{ text }] },
++      }),
++    }
++  );
++  if (!res.ok) throw new Error(`Embedding failed: ${res.status} ${await res.text()}`);
++  const data = await res.json();
++  return data.embedding.values as number[];
++}
++
++async function main() {
++  console.log(`Seeding ${examples.length} examples...`);
++
++  for (const ex of examples) {
++    const embedding = await embed(ex.content);
++    const { error } = await supabase
++      .from("resume_examples")
++      .insert({ content: ex.content, category: ex.category, embedding });
++
++    if (error) {
++      console.error(`Failed to insert: "${ex.content.slice(0, 40)}..."`, error);
++    } else {
++      console.log(`✓ Seeded: "${ex.content.slice(0, 60)}..."`);
++    }
++  }
++
++  console.log("Done.");
++}
++
++main().catch((err) => {
++  console.error(err);
++  process.exit(1);
++});
+diff --git a/src/app/api/embed/route.ts b/src/app/api/embed/route.ts
+new file mode 100644
+index 0000000..a1f4cc5
+--- /dev/null
++++ b/src/app/api/embed/route.ts
+@@ -0,0 +1,60 @@
++import { NextResponse } from "next/server";
++
++function getApiKey(): string {
++  const apiKey = process.env.GEMINI_API_KEY;
++  if (!apiKey) {
++    throw new Error("GEMINI_API_KEY not configured.");
++  }
++  return apiKey;
++}
++
++const ENDPOINT = (key: string) =>
++  `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${key}`;
++
++export async function POST(req: Request) {
++  try {
++    const { text } = await req.json();
++
++    if (!text || typeof text !== "string") {
++      return NextResponse.json({ message: "Missing text" }, { status: 400 });
++    }
++
++    const apiKey = getApiKey();
++
++    const response = await fetch(ENDPOINT(apiKey), {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({
++        model: "models/text-embedding-004",
++        content: { parts: [{ text }] },
++      }),
++    });
++
++    if (!response.ok) {
++      const err = await response.json().catch(() => ({}));
++      const message =
++        (err as { error?: { message?: string } }).error?.message ||
++        `HTTP ${response.status}`;
++      return NextResponse.json(
++        { message: `Embedding API error: ${message}` },
++        { status: response.status }
++      );
++    }
++
++    const data = await response.json();
++    const embedding: number[] = data?.embedding?.values || [];
++
++    if (!embedding.length) {
++      return NextResponse.json(
++        { message: "Embedding API returned no vector." },
++        { status: 502 }
++      );
++    }
++
++    return NextResponse.json({ embedding }, { status: 200 });
++  } catch (err) {
++    const message = err instanceof Error ? err.message : "Server error";
++    console.error("POST /api/embed error:", err);
++    return NextResponse.json({ message }, { status: 500 });
++  }
++}
+diff --git a/src/lib/gemini.ts b/src/lib/gemini.ts
+index 6031a1c..740b4d0 100644
+--- a/src/lib/gemini.ts
++++ b/src/lib/gemini.ts
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import { ResumeData, TemplateId, ATSScore, CoverLetterData, InterviewQuestion } from "@/src/types/resume";
++import { retrieveRelevantExamples } from "@/src/lib/retrieval";
+ 
+ // ─── Helpers ────────────────────────────────────────────────────────────────
+ // Gemini is called through /api/gemini so the API key stays server-side
+@@ -99,6 +100,11 @@ export async function tailorResume(
+     resumeText: string,
+     jobDescription: string
+ ): Promise<ResumeData> {
++    const examples = await retrieveRelevantExamples(jobDescription);
++    const examplesBlock = examples.length
++        ? `\nHere are some strong, real bullet examples relevant to this type of role — use these as a reference for tone, phrasing, and quantification style (do not copy them verbatim, adapt the *style* to the candidate's real experience):\n${examples.map((e) => `- ${e.content}`).join("\n")}\n`
++        : "";
++
+     const prompt = `You are an expert resume writer and ATS optimization specialist.
+ 
+ Here is the candidate's current resume content:
+@@ -110,7 +116,7 @@ Here is the job description they are applying for:
+ ---
+ ${jobDescription}
+ ---
+-
++${examplesBlock}
+ Rewrite the resume content to be perfectly tailored for this job. Optimize keywords, rewrite the summary, highlight relevant experience, and match the language of the JD. Make the content ATS-friendly by naturally incorporating keywords from the job description.
+ 
+ Return ONLY a valid JSON object with NO markdown formatting, NO code blocks, and NO extra text. The JSON must have exactly these fields:
+diff --git a/src/lib/retrieval.ts b/src/lib/retrieval.ts
+new file mode 100644
+index 0000000..6e87f61
+--- /dev/null
++++ b/src/lib/retrieval.ts
+@@ -0,0 +1,51 @@
++import { supabase } from "@/src/lib/supabase";
++
++export interface ResumeExample {
++  id: string;
++  content: string;
++  category: string | null;
++}
++
++async function embedText(text: string): Promise<number[]> {
++  const response = await fetch("/api/embed", {
++    method: "POST",
++    headers: { "Content-Type": "application/json" },
++    body: JSON.stringify({ text }),
++  });
++
++  if (!response.ok) {
++    throw new Error("Failed to generate embedding for retrieval.");
++  }
++
++  const data = await response.json();
++  return data.embedding as number[];
++}
++
++// Retrieves the top N strongest resume bullet examples relevant to a job
++// description, to ground the tailoring prompt in real, proven phrasing
++// instead of relying purely on the model's own generation.
++export async function retrieveRelevantExamples(
++  jobDescription: string,
++  matchCount = 5
++): Promise<ResumeExample[]> {
++  try {
++    const queryEmbedding = await embedText(jobDescription);
++
++    const { data, error } = await supabase.rpc("match_documents", {
++      query_embedding: queryEmbedding,
++      match_count: matchCount,
++    });
++
++    if (error) {
++      console.error("match_documents error:", error);
++      return [];
++    }
++
++    return (data as ResumeExample[]) || [];
++  } catch (err) {
++    // Retrieval is an enhancement, not a hard dependency — if it fails,
++    // fall back to tailoring without examples rather than breaking the flow.
++    console.error("retrieveRelevantExamples failed:", err);
++    return [];
++  }
++}
+diff --git a/src/lib/supabase.ts b/src/lib/supabase.ts
+new file mode 100644
+index 0000000..fd04da9
+--- /dev/null
++++ b/src/lib/supabase.ts
+@@ -0,0 +1,6 @@
++import { createClient } from "@supabase/supabase-js";
++
++const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
++const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
++
++export const supabase = createClient(supabaseUrl, supabaseAnonKey);
