@@ -1,60 +1,57 @@
 import { NextResponse } from "next/server";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
 
-function getApiKey(): string {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY not configured.");
-  }
-  return apiKey;
-}
+const limiter = new Ratelimit({
+  redis: Redis.fromEnv(),
+  limiter: Ratelimit.slidingWindow(10, "1 m"), // 10 per minute per IP
+  prefix: "embed",
+});
 
-const ENDPOINT = (key: string) =>
-  `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${key}`;
+const MAX_CHARS = 10_000;
+
+const fail = (message: string, status: number) =>
+  NextResponse.json({ message }, { status });
 
 export async function POST(req: Request) {
   try {
-    const { text } = await req.json();
-
-    if (!text || typeof text !== "string") {
-      return NextResponse.json({ message: "Missing text" }, { status: 400 });
+    // only your own site (can be faked, so not enough alone)
+    if (req.headers.get("origin") !== new URL(req.url).origin) {
+      return fail("Forbidden", 403);
     }
 
-    const apiKey = getApiKey();
+    // request limit
+    const ip = req.headers.get("x-real-ip") ?? "unknown";
+    const { success } = await limiter.limit(ip);
+    if (!success) return fail("Too many requests", 429);
 
-    const response = await fetch(ENDPOINT(apiKey), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "models/text-embedding-004",
-        content: { parts: [{ text }] },
-      }),
-    });
+    // input check
+    const body = await req.json().catch(() => null);
+    const text = body?.text;
+    if (typeof text !== "string" || !text.trim()) return fail("Missing text", 400);
+    if (text.length > MAX_CHARS) return fail("Text too long", 413);
 
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      const message =
-        (err as { error?: { message?: string } }).error?.message ||
-        `HTTP ${response.status}`;
-      return NextResponse.json(
-        { message: `Embedding API error: ${message}` },
-        { status: response.status }
-      );
-    }
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return fail("Server not configured", 500);
+
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          model: "models/text-embedding-004",
+          content: { parts: [{ text }] },
+        }),
+        signal: AbortSignal.timeout(15_000),
+      }
+    );
+    if (!response.ok) return fail("Embedding failed", 502);
 
     const data = await response.json();
-    const embedding: number[] = data?.embedding?.values || [];
-
-    if (!embedding.length) {
-      return NextResponse.json(
-        { message: "Embedding API returned no vector." },
-        { status: 502 }
-      );
-    }
-
-    return NextResponse.json({ embedding }, { status: 200 });
+    return NextResponse.json({ embedding: data?.embedding?.values ?? [] });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Server error";
-    console.error("POST /api/embed error:", err);
-    return NextResponse.json({ message }, { status: 500 });
+    console.error("POST /api/embed:", err);
+    return fail("Server error", 500);
   }
 }
